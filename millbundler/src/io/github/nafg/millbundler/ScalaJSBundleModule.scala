@@ -1,10 +1,10 @@
 package io.github.nafg.millbundler
 
-import io.github.nafg.millbundler.jsdeps.ScalaJSNpmModule
+import io.github.nafg.millbundler.jsdeps.{JsDeps, ScalaJSNpmModule}
 
 import mill.*
 import mill.scalajslib.TestScalaJSModule
-import mill.scalajslib.api.{ModuleKind, Report}
+import mill.scalajslib.api.{JsEnvConfig, ModuleKind, Report}
 import mill.{PathRef, T}
 
 //noinspection ScalaWeakerAccess
@@ -70,6 +70,23 @@ object ScalaJSBundleModule {
         ) +:
           report.publicModules.toSeq.drop(1)
       Report(publicModules = modules, dest = PathRef(Task.dest))
+    }
+  }
+
+  /** Runs the tests in jsdom, so that they can use `document` and `window`. Mix
+    * it in with a bundler's `Test` trait.
+    */
+  // noinspection ScalaUnusedSymbol
+  trait JsdomTest extends ScalaJSBundleModule with Test {
+    def jsdomVersion: Task.Simple[String] = "31.3.0"
+
+    override def jsDeps: Task.Simple[JsDeps] =
+      super.jsDeps() ++
+        JsDeps(devDependencies = Map("jsdom" -> jsdomVersion()))
+
+    override def jsEnvConfig = Task {
+      val path = npmInstall().path / "node_modules"
+      JsEnvConfig.JsDom(env = Map("NODE_PATH" -> path.toString))
     }
   }
 }
