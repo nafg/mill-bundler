@@ -3,10 +3,10 @@ import mill.constants.BuildInfo.{millBinPlatform, millVersion}
 import mill.scalalib.*
 import mill.scalalib.publish.*
 import mill.scalalib.scalafmt.*
-import mill.util.VcsVersion
+import mill.util.{BuildInfo, VcsVersion}
 
 trait BaseScalaModule extends ScalaModule {
-  override def scalaVersion = "3.7.4"
+  override def scalaVersion = BuildInfo.scalaVersion
   override def zincReportCachedProblems = true
 }
 
@@ -14,8 +14,6 @@ trait BasePublishModule
     extends BaseScalaModule
     with SonatypeCentralPublishModule
     with ScalafmtModule {
-  override def scalaVersion = "3.7.4"
-
   override def publishVersion: T[String] =
     VcsVersion
       .vcsState()
