@@ -1,6 +1,6 @@
 # mill-bundler
 
-A [Mill](https://mill-build.org) plugin for using npm packages from Scala.js. It installs them and bundles your code with Rollup or Webpack, without a `package.json` or a bundler config to maintain.
+A [Mill](https://mill-build.org) plugin for using npm packages from Scala.js. It installs them and bundles your code with Rollup or Webpack, without a `package.json` or a bundler config to maintain. It can also build whole web pages with Vite.
 
 `build.mill`:
 
@@ -64,7 +64,7 @@ def jsDeps = super.jsDeps() ++ JsDeps(
 )
 ```
 
-Keep the `super.jsDeps()` call: the bundler modules use it to add Rollup or Webpack.
+Keep the `super.jsDeps()` call: the bundler modules use it to add Rollup, Webpack or Vite.
 
 A module also gets the npm packages of:
 
@@ -107,6 +107,46 @@ def rollupCliArgs = Task.Anon { super.rollupCliArgs() :+ "--sourcemap" }
 
 To customize the generated Webpack configuration, override `webpackConfigJson`.
 
+## Vite
+
+`ScalaJSViteModule` builds a whole web page, with its HTML, CSS and assets, using [Vite](https://vite.dev):
+
+```scala
+object app extends ScalaJSViteModule {
+  // ...
+  def viteVersion = "8.0.13"
+  def viteSources = Task.Sources("index.html", "main.js", "public", "vite.config.js")
+}
+```
+
+`./mill app.viteBuild` builds the page whose `index.html` is in `viteRoot`, by default the module's directory. List every file Vite reads in `viteSources`, since a change to any other file doesn't cause a new build.
+
+The module doesn't link your Scala.js code into the page by itself. To do that, set `moduleKind` to `ModuleKind.ESModule`, and tell Vite where the linked code is:
+
+```scala
+def vitePreparedInputs = Task(Seq(viteFullLinkJS()))
+def viteEnvironment = Task(Map("SCALAJS_OUTPUT" -> viteFullLinkJS().path.toString))
+```
+
+`vite.config.js`:
+
+```js
+import { realpathSync } from "node:fs";
+
+export default {
+  resolve: { alias: { scalajs: process.env.SCALAJS_OUTPUT } },
+  server: { fs: { allow: [".", realpathSync("node_modules"), process.env.SCALAJS_OUTPUT] } },
+};
+```
+
+A script in the page can then `import "scalajs/main.js"`. Use `viteFastLinkJS` instead for faster linking during development. Both are copies of Scala.js's own output, placed where Vite can find the npm packages it imports.
+
+Vite only finds npm packages in a `node_modules` directory above the files that import them, so the module creates a `node_modules` link in `viteRoot`. Add it to your `.gitignore`, along with `.vite`, where the dev server can put its cache. If there is already a real `node_modules` directory there, the build fails instead of replacing it. On Windows, creating links requires Developer Mode or administrator rights.
+
+To run Vite's dev server, use the command that `./mill show app.viteCommand` prints. Run it in `viteRoot`, with the variables in `viteEnvironment`.
+
+The dev server refuses to serve files outside the project, except those that `server.fs.allow` lists. The configuration above lists your linked Scala.js code, and the npm packages, whose fonts and other assets are in Mill's output directory because of the `node_modules` link.
+
 ## Tests
 
 Mix the matching `Test` trait into a test module. The tests are bundled and then run in Node:
@@ -133,6 +173,10 @@ Use `ScalaJSWebpackModule.Test` for Webpack. `ScalaJSNpmModule.Test` skips bundl
 | `rollupOutputFormat`, `rollupOutputName` | `IIFE`, no name |
 | `webpackVersion`, `webpackCliVersion` | fixed in each plugin release |
 | `webpackLibraryName` | none for applications, `app` for libraries |
+| `viteVersion`, `viteSources` | none, must be set |
+| `viteRoot` | the module's directory |
+| `viteConfig` | none, so Vite looks for a config file in `viteRoot` |
+| `vitePreparedInputs`, `viteEnvironment`, `viteBuildArgs` | empty |
 
 ## License
 
