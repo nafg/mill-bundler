@@ -42,7 +42,7 @@ $ node out/app/devBundle.dest/out-bundle.js
 
 If a Scala.js library declares the npm packages it needs, as many facades do, you only add the library. Its npm packages are installed and bundled with the rest.
 
-You need Mill 1.0.4 or later, and `node` and `npm` on the `PATH`.
+You need Mill 1.1.0 or later, and `node` and `npm` on the `PATH`. Version 0.4.0 also works with Mill 1.0.4 to 1.0.6.
 
 ## Bundling
 
