@@ -18,6 +18,13 @@
       datasourceTemplate: '{{datasource}}',
       depNameTemplate: '{{depName}}',
     },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/BaseSuite\\.scala$/'],
+      matchStrings: ['scalaJSVersion = "(?<currentValue>.*?)"'],
+      datasourceTemplate: 'maven',
+      depNameTemplate: 'org.scala-js:scalajs-library_2.13',
+    },
   ],
   rebaseWhen: 'behind-base-branch',
   automerge: true,
