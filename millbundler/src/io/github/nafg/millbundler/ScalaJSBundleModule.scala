@@ -78,6 +78,7 @@ object ScalaJSBundleModule {
     */
   // noinspection ScalaUnusedSymbol
   trait JsdomTest extends ScalaJSBundleModule with Test {
+    // renovate: datasource=npm depName=jsdom
     def jsdomVersion: Task.Simple[String] = "31.3.0"
 
     override def jsDeps: Task.Simple[JsDeps] =
