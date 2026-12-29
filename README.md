@@ -75,6 +75,39 @@ A shared module that declares npm packages but isn't bundled itself can extend `
 
 `./mill app.printJsUpdates` lists declared packages whose version string differs from the latest on npm.
 
+### Lockfile
+
+Most npm packages declare their own dependencies as version ranges, so even with exact versions in `jsDeps`, the same commit could install different packages next year. To prevent that, the build records the exact version of every npm package it installs in a `package-lock.json` in the module's directory. Commit that file.
+
+- Builds install the versions in the lockfile.
+- When the module's npm dependencies change, the next build updates the lockfile, keeping the other versions where it can. Commit it with your change.
+- On CI, the build fails if the lockfile is missing or doesn't match.
+- To get newer versions of everything your ranges allow, delete the lockfile and build again.
+
+Each module that installs npm packages has its own lockfile, including test modules. Some modules share a directory, such as cross modules, or an sbt-style module and its tests. Their file names say which module they are for, as in `package-lock-2.13.16.json` or `package-lock-test.json`.
+
+To keep the file somewhere else, override `npmLockfile`. You have to do that if the directory has a `package.json` of its own, for example for development tools, since `package-lock.json` is then that project's lockfile.
+
+`npmLockfileMode` decides what a build does with the lockfile: `Update` it, only `Check` it, or `Off` to do without one:
+
+```scala
+def npmLockfileMode = ScalaJSNpmModule.LockfileMode.Off
+```
+
+By default it is `Check` when `isCI` is true, and `Update` otherwise. `isCI` looks for the environment variable `CI=true`. If your CI is different, override it. Test modules don't take these settings from the module they test, so put them in a trait that both extend:
+
+```scala
+trait NpmSettings extends ScalaJSNpmModule {
+  def isCI = Task.Input(Task.env.contains("JENKINS_URL"))
+}
+```
+
+To pass more options to npm, add them to `npmInstallCommand`. Don't replace the whole command: in `Check` mode it is `npm ci`, which is what fails if the lockfile doesn't match.
+
+```scala
+def npmInstallCommand = super.npmInstallCommand() :+ "--registry=https://npm.example.com"
+```
+
 ## Rollup
 
 `ScalaJSRollupModule` produces an IIFE bundle using the `node-resolve` and `commonjs` plugins. To change that:
@@ -138,7 +171,10 @@ The default jsdom version needs Node 22.22.2+, 24.15+ or 26+. For an older Node,
 
 | Setting | Default |
 | --- | --- |
-| `npmInstallCommand` | `npm install --force` |
+| `npmLockfile` | `package-lock.json` in the module's directory |
+| `npmLockfileMode` | `Check` on CI, `Update` elsewhere |
+| `isCI` | whether `CI` is `true` in the environment |
+| `npmInstallCommand` | `npm install --force`, or `npm ci --force` in `Check` mode |
 | `bundleFilename` | `out-bundle.js` |
 | `rollupVersion` | `*` |
 | `rollupPlugins` | `node-resolve`, `commonjs` |
