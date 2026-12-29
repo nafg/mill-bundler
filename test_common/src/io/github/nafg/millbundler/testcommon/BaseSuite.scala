@@ -15,6 +15,12 @@ class BaseSuite extends munit.FunSuite {
 
   private val resourceFolder = os.Path(sys.env("MILL_TEST_RESOURCE_DIR"))
 
+  /** For builds without npm lockfiles, which fail on CI. */
+  protected val notOnCI: Map[String, String] = sys.env - "CI"
+
+  protected def evaluate[T](tester: UnitTester, task: Task[T]): T =
+    tester(task).fold(_.throwException, _.value)
+
   protected def checkTestResults(testResults: Seq[TestResult]): Unit = {
     assert(testResults.nonEmpty, "No tests found")
     assert(
@@ -27,19 +33,18 @@ class BaseSuite extends munit.FunSuite {
       test: BaseBuild#BaseTestModule,
       name: String
   ): Unit =
-    UnitTester(test, resourceFolder / name)
+    UnitTester(test, resourceFolder / name, env = notOnCI)
       .scoped { tester =>
-        tester(test.testCached) match {
-          case Left(failing) => failing.throwException
-          case Right(UnitTester.Result((_, result), _)) =>
-            checkTestResults(result)
-        }
+        val (_, results) = evaluate(tester, test.testCached)
+        checkTestResults(results)
       }
 
-  abstract class BaseBuild extends TestRootModule with ScalaJSDepsModule {
+  trait BaseModule extends ScalaJSDepsModule {
     override def scalaVersion = "3.7.4"
     override def scalaJSVersion = "1.19.0"
+  }
 
+  abstract class BaseBuild extends TestRootModule with BaseModule {
     abstract class BaseTestModule
         extends TestRootModule
         with ScalaJSTests
