@@ -13,7 +13,7 @@ import mill.javalib.testrunner.TestResult
 class BaseSuite extends munit.FunSuite {
   override def munitTimeout = 4.minute
 
-  private val resourceFolder = os.Path(sys.env("MILL_TEST_RESOURCE_DIR"))
+  protected val resourceFolder = os.Path(sys.env("MILL_TEST_RESOURCE_DIR"))
 
   protected def checkTestResults(testResults: Seq[TestResult]): Unit = {
     assert(testResults.nonEmpty, "No tests found")
@@ -36,10 +36,12 @@ class BaseSuite extends munit.FunSuite {
         }
       }
 
-  abstract class BaseBuild extends TestRootModule with ScalaJSDepsModule {
+  trait BaseModule extends ScalaJSDepsModule {
     override def scalaVersion = "3.7.4"
     override def scalaJSVersion = "1.19.0"
+  }
 
+  abstract class BaseBuild extends TestRootModule with BaseModule {
     abstract class BaseTestModule
         extends TestRootModule
         with ScalaJSTests
