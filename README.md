@@ -122,6 +122,18 @@ object app extends ScalaJSRollupModule {
 
 Use `ScalaJSWebpackModule.Test` for Webpack. `ScalaJSNpmModule.Test` skips bundling and lets Node load the packages directly; it requires `ModuleKind.CommonJSModule`.
 
+If your tests need `document` or `window`, also mix in `ScalaJSBundleModule.JsdomTest`, which runs them in [jsdom](https://github.com/jsdom/jsdom):
+
+```scala
+object test
+    extends ScalaJSTests
+    with TestModule.Munit
+    with ScalaJSRollupModule.Test
+    with ScalaJSBundleModule.JsdomTest
+```
+
+The default jsdom version needs Node 22.22.2+, 24.15+ or 26+. For an older Node, override `jsdomVersion`.
+
 ## Settings
 
 | Setting | Default |
@@ -133,6 +145,7 @@ Use `ScalaJSWebpackModule.Test` for Webpack. `ScalaJSNpmModule.Test` skips bundl
 | `rollupOutputFormat`, `rollupOutputName` | `IIFE`, no name |
 | `webpackVersion`, `webpackCliVersion` | fixed in each plugin release |
 | `webpackLibraryName` | none for applications, `app` for libraries |
+| `jsdomVersion` | fixed in each plugin release |
 
 ## License
 
