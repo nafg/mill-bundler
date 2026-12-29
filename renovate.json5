@@ -7,7 +7,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/millbundler/src/io/github/nafg/millbundler/ScalaJSWebpackModule\\.scala$/',
+        '/millbundler/src/io/github/nafg/millbundler/ScalaJS(Bundle|Webpack)Module\\.scala$/',
       ],
       matchStrings: [
         // The last string on the line below a `// renovate:` comment
