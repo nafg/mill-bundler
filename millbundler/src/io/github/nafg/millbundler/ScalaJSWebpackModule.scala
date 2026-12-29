@@ -11,7 +11,7 @@ trait ScalaJSWebpackModule extends ScalaJSBundleModule {
   // renovate: datasource=npm depName=webpack
   def webpackVersion: Task.Simple[String] = "5.114.5"
   // renovate: datasource=npm depName=webpack-cli
-  def webpackCliVersion: Task.Simple[String] = "6.0.1"
+  def webpackCliVersion: Task.Simple[String] = "8.0.0"
   // renovate: datasource=npm depName=webpack-dev-server
   def webpackDevServerVersion: Task.Simple[String] = "5.2.7"
 
