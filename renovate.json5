@@ -10,10 +10,8 @@
         '/millbundler/src/io/github/nafg/millbundler/ScalaJSWebpackModule\\.scala$/',
       ],
       matchStrings: [
-        // Match comment above a Scala def version definition
-        "//\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)[^\\n]*\\n\\s*def\\s+\\S+\\s*:\\s*Target\\[String\\]\\s*=\\s*\\\"(?<currentValue>[^\\\"]+)\\\"",
-        // Match comment above a map entry like \"pkg\" -> \"1.2.3\"
-        "//\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)[^\\n]*\\n\\s*\\\"[^\\\"]+\\\"\\s*->\\s*\\\"(?<currentValue>[^\\\"]+)\\\""
+        // The last string on the line below a `// renovate:` comment
+        '//\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)[^\\n]*\\n[^\\n]*"(?<currentValue>[^"\\n]+)"',
       ],
       datasourceTemplate: '{{datasource}}',
       depNameTemplate: '{{depName}}',
@@ -24,6 +22,15 @@
       matchStrings: ['scalaJSVersion = "(?<currentValue>.*?)"'],
       datasourceTemplate: 'maven',
       depNameTemplate: 'org.scala-js:scalajs-library_2.13',
+    },
+  ],
+  packageRules: [
+    {
+      // CI doesn't cover enough of webpack-cli and webpack-dev-server to merge
+      // their major versions unseen
+      matchDatasources: ['npm'],
+      matchUpdateTypes: ['major'],
+      automerge: false,
     },
   ],
   rebaseWhen: 'behind-base-branch',
